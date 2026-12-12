@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Famille MEPRODI – Paroisse de Calgary | Gestion des Choristes & Présences</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-[#1B365D] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-500 text-slate-900 p-2.5 rounded-lg font-extrabold text-xl tracking-tight shadow">FM</div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">FAMILLE MEPRODI – PAROISSE DE CALGARY</h1>
+                    <p class="text-xs text-slate-300">Chorales MEPRODI Hommes & MEPRODI Femmes • Suivi des Présences, Événements & Règlement</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span id="current-date-display" class="text-xs sm:text-sm bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-600 text-slate-200"></span>
+                <button onclick="openBylawsModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
+                    📜 Règlement & Engagement
+                </button>
+                <button onclick="exportAttendanceCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow transition">
+                    📥 Exporter CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- Metrics Overview Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Effectif Total</p>
+                <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+                <p id="stat-split" class="text-[11px] text-slate-500 mt-0.5">0 H • 0 F</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Présents</p>
+                <p id="stat-present" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Séance sélectionnée</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs font-semibold text-rose-600 uppercase tracking-wider">Absents</p>
+                <p id="stat-absent" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Séance sélectionnée</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Retard / Excusé</p>
+                <p id="stat-other" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Séance sélectionnée</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs font-semibold text-blue-700 uppercase tracking-wider">Actes Signés</p>
+                <p id="stat-signed" class="text-2xl font-bold text-blue-700 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Engagement collectif</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Uniformes (Art. 7)</p>
+                <p id="stat-uniforms" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">En possession</p>
+            </div>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="flex flex-wrap border-b border-slate-300 gap-6">
+            <button onclick="switchTab('attendance')" id="tab-attendance" class="pb-3 font-semibold text-blue-700 border-b-2 border-blue-700 focus:outline-none">
+                📅 Feuille de Présence
+            </button>
+            <button onclick="switchTab('roster')" id="tab-roster" class="pb-3 font-semibold text-slate-500 hover:text-slate-800 focus:outline-none">
+                👥 Choristes & Conformité (Art. 4 & 7)
+            </button>
+            <button onclick="switchTab('events')" id="tab-events" class="pb-3 font-semibold text-slate-500 hover:text-slate-800 focus:outline-none">
+                🎶 Répétitions, Cultes & Événements
+            </button>
+        </div>
+
+        <!-- TAB 1: ATTENDANCE TRACKER -->
+        <div id="section-attendance" class="space-y-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col lg:flex-row justify-between items-center gap-4">
+                <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    <div class="flex items-center space-x-2">
+                        <label for="attendance-date" class="text-sm font-semibold text-slate-700">Date :</label>
+                        <input type="date" id="attendance-date" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <label for="attendance-choir-filter" class="text-sm font-semibold text-slate-700">Chorale :</label>
+                        <select id="attendance-choir-filter" onchange="renderAttendanceTable()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="ALL">Toutes les chorales</option>
+                            <option value="MEPRODI Hommes">MEPRODI Hommes</option>
+                            <option value="MEPRODI Femmes">MEPRODI Femmes</option>
+                        </select>
+                    </div>
+                    <input type="text" id="attendance-search" oninput="renderAttendanceTable()" placeholder="Rechercher un choriste..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div class="flex flex-wrap gap-2 w-full lg:w-auto justify-end">
+                    <button onclick="markAll('Present')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-2 rounded-lg border border-emerald-200 transition">Tous Présents</button>
+                    <button onclick="markAll('Absent')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-2 rounded-lg border border-rose-200 transition">Tous Absents</button>
+                    <button onclick="resetAttendance()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg border border-slate-200 transition">Réinitialiser</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-4">Nom et Prénom(s)</th>
+                                <th class="py-3 px-4">Chorale</th>
+                                                                <th class="py-3 px-4 text-center">Absences Enregistrées (3 mois)</th>
+                                <th class="py-3 px-4 text-center">Statut du Jour</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: ROSTER & GOVERNANCE -->
+        <div id="section-roster" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col lg:flex-row justify-between items-center gap-4">
+                <div>
+                    <h2 class="font-bold text-slate-900">Répertoire des Choristes & Suivi Règlementaire</h2>
+                    <p class="text-xs text-slate-500">Gérez l'affectation (Hommes / Femmes), l'âge minimum de 11 ans (Art. 4), l'Acte d'engagement et la restitution des uniformes (Art. 7).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+                    <select id="roster-choir-filter" onchange="renderRosterTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="ALL">Toutes les chorales</option>
+                        <option value="MEPRODI Hommes">MEPRODI Hommes</option>
+                        <option value="MEPRODI Femmes">MEPRODI Femmes</option>
+                    </select>
+                    <input type="text" id="roster-search" oninput="renderRosterTable()" placeholder="Filtrer par nom..." class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <button onclick="openMemberModal()" class="bg-[#1B365D] hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow transition">
+                        + Ajouter un Choriste
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-4">Nom et Prénom(s)</th>
+                                <th class="py-3 px-4">Chorale</th>
+                                <th class="py-3 px-4 text-center">Âge / Statut (Art. 4)</th>
+                                <th class="py-3 px-4 text-center">Acte Signé</th>
+                                <th class="py-3 px-4 text-center">Uniforme (Art. 7)</th>
+                                <th class="py-3 px-4 text-center">Absences</th>
+                                <th class="py-3 px-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roster-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: EVENTS & SCHEDULE -->
+        <div id="section-events" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div>
+                    <h2 class="font-bold text-slate-900">Programme des Répétitions, Cultes & Veillées</h2>
+                    <p class="text-xs text-slate-500">Calendrier officiel coordonné par le Comité directeur de la Famille MEPRODI.</p>
+                </div>
+                <button onclick="openEventModal()" class="bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow transition w-full sm:w-auto">
+                    + Ajouter une Activité
+                </button>
+            </div>
+
+            <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Event cards populated dynamically -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL: ADD / EDIT MEMBER -->
+    <div id="member-modal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 id="member-modal-title" class="text-lg font-bold text-slate-900">Ajouter un Choriste</h3>
+            <input type="hidden" id="edit-member-id" value="">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nom et Prénom(s) *</label>
+                    <input type="text" id="member-name" placeholder="ex. Jean-Paul Mavinga" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Chorale *</label>
+                    <select id="member-choir" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="MEPRODI Hommes">MEPRODI Hommes</option>
+                        <option value="MEPRODI Femmes">MEPRODI Femmes</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catégorie d'âge (Article 4 : 11 ans minimum)</label>
+                    <select id="member-age-group" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="Adulte (18+)">Adulte (18 ans et plus)</option>
+                        <option value="Mineur (11-17 ans)">Mineur (11 à 17 ans – Signature parentale requise)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Acte d'engagement</label>
+                        <select id="member-signed" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Signé">✅ Signé</option>
+                            <option value="En attente">⏳ En attente</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Uniforme (Article 7)</label>
+                        <select id="member-uniform" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Attribué">👔 Attribué</option>
+                            <option value="Non attribué">➖ Non attribué</option>
+                            <option value="Restitué">↩️ Restitué (Art. 7)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeMemberModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">Annuler</button>
+                <button onclick="saveMember()" class="px-4 py-2 bg-[#1B365D] hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD EVENT -->
+    <div id="event-modal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 class="text-lg font-bold text-slate-900">Planifier une Activité MEPRODI</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Titre de l'activité *</label>
+                    <input type="text" id="event-title" placeholder="ex. Répétition Générale – Chorales Hommes & Femmes" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+                        <input type="date" id="event-date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Heure</label>
+                        <input type="text" id="event-time" placeholder="ex. 18:00" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lieu / Détails</label>
+                    <textarea id="event-desc" rows="3" placeholder="Paroisse de Calgary – Salle principale..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeEventModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">Annuler</button>
+                <button onclick="saveNewEvent()" class="px-4 py-2 bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg transition">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: BYLAWS & COLLECTIVE ENGAGEMENT -->
+    <div id="bylaws-modal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-[#1B365D]">Règlement Intérieur & Acte d’Engagement Collectif</h3>
+                    <p class="text-xs text-slate-500">Famille MEPRODI – Paroisse de Calgary</p>
+                </div>
+                <button onclick="closeBylawsModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-700">
+                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                    <strong class="text-[#1B365D] block mb-1">Article 4 – Condition d’âge minimum</strong>
+                    <p class="text-xs">L’adhésion aux chorales MEPRODI Hommes et MEPRODI Femmes est ouverte à toute personne âgée de <strong>11 ans révolus</strong> minimum. Pour les mineurs (11 à 17 ans), l’Acte d’engagement collectif doit être contresigné par un parent ou tuteur légal.</p>
+                </div>
+                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                    <strong class="text-[#1B365D] block mb-1">Article 7 – Gestion et restitution de l’uniforme</strong>
+                    <p class="text-xs">Chaque choriste est responsable de l’entretien de l’uniforme mis à sa disposition et s’engage à le <strong>restituer au chargé de matériel</strong> en cas de démission, d’exclusion ou de déménagement hors de Calgary.</p>
+                </div>
+                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                    <strong class="text-[#1B365D] block mb-1">Organes de gouvernance : Comité Directeur & Comité de Censure</strong>
+                    <p class="text-xs">Le <strong>Comité directeur</strong> assure la planification des activités, la gestion administrative et financière, et le suivi des uniformes. Le <strong>Comité de censure</strong> veille au respect de la discipline, de l’assiduité et des décisions règlementaires.</p>
+                </div>
+                <div class="bg-amber-50 p-3.5 rounded-lg border border-amber-200">
+                    <strong class="text-amber-900 block mb-1">Sauvegarde locale & Réinitialisation</strong>
+                    <p class="text-xs text-amber-800 mb-2">Toutes vos modifications (présences, choristes, uniformes, événements) sont sauvegardées automatiquement dans ce navigateur.</p>
+                    <button onclick="resetAllStorage()" class="text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded transition">
+                        Réinitialiser les données par défaut
+                    </button>
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeBylawsModal()" class="px-4 py-2 bg-[#1B365D] hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADMIN PASSWORD -->
+    <div id="password-modal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl border border-slate-200">
+            <div class="flex items-center space-x-2.5">
+                <div class="bg-amber-100 text-amber-800 p-2 rounded-lg font-bold text-base">🔒</div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Autorisation Requise</h3>
+                    <p class="text-xs text-slate-500">Entrez le mot de passe administrateur pour continuer.</p>
+                </div>
+            </div>
+            <div>
+                <label for="admin-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe</label>
+                <input type="password" id="admin-password-input" placeholder="••••" onkeydown="if(event.key==='Enter') confirmAdminPassword()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <p id="admin-password-error" class="text-xs text-rose-600 font-semibold mt-1 hidden">Mot de passe incorrect. Veuillez réessayer.</p>
+            </div>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button type="button" onclick="closePasswordModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">Annuler</button>
+                <button type="button" onclick="confirmAdminPassword()" class="px-4 py-2 bg-[#1B365D] hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">Valider</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        const STORAGE_KEYS = {
+            MEMBERS: 'meprodi_calgary_members_v2',
+            ATTENDANCE: 'meprodi_calgary_attendance_v2',
+            EVENTS: 'meprodi_calgary_events_v2'
+        };
+
+        // Initial roster categorized into MEPRODI Femmes & MEPRODI Hommes
+        const defaultMembers = [
+            // MEPRODI Femmes
+            { id: 1, name: "Diac Mira", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 2, name: "Diac MiMi", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 3, name: "Diac La joie", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 4, name: "Diac Nadine", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 5, name: "Diac Ange", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 6, name: "Diac Claudia", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 7, name: "Ma Merfi", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 8, name: "Ma Lawu", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 9, name: "Ma Graçia", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 10, name: "Ma Isa", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 11, name: "Ma Plamedi", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 12, name: "Ma Presilia", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 13, name: "Ma Vero", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 14, name: "Ma Mazinacia", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 15, name: "Ma Preciosa", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 16, name: "Ma Florencia", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 17, name: "Maman Joyce", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 18, name: "Diac Mado", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 19, name: "Diac Carine", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 20, name: "Maman Maite", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 21, name: "Diac Kevine", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 22, name: "Ma Naomi", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 23, name: "Geordith", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 24, name: "Ma Laurianne", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 25, name: "Jasnera", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 26, name: "Diac Makitu", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 27, name: "Eloise", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 28, name: "Diac Maria Fula", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 29, name: "Maman Nancy", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 30, name: "Chansebi", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 31, name: "Maman Raisa Bakana", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 32, name: "Diac Chanselvie", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 33, name: "Diac Brigitte", choir: "MEPRODI Femmes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+
+            // MEPRODI Hommes
+            { id: 34, name: "Carlos Bakana", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 35, name: "Jacques Makubtima", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 36, name: "Vicente Mbeza", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 37, name: "Jorge Kinkela", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 38, name: "Mbungu Bodi", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 39, name: "Jacques Mavinga", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 40, name: "Antonio", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 41, name: "Clemente Nsuka", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 42, name: "Dizolele Ngoma", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 43, name: "Elie Nlandu", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 44, name: "Jean Jacques", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 45, name: "Lerenco Masuama", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 46, name: "Maniel Mazieta", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 47, name: "Simon Nzita", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 48, name: "Cristiano Ngoma", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 49, name: "Apolinario", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 50, name: "Ricardo", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 51, name: "Isaac Bodi", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 52, name: "Obed", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 53, name: "Pele", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 54, name: "Henock", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 55, name: "Isaac Makuala", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 56, name: "Chico Masuama", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 57, name: "Anderson Mbenza", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 58, name: "Chico Mbenza", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 59, name: "Isaac Kinkela", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 60, name: "Justo", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 61, name: "Isaac Mazieta", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 62, name: "Sisquinho Mazieta", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 63, name: "Haris", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 64, name: "Zakarias", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 65, name: "Graciano", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 66, name: "Gomes", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 67, name: "Winipeg", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 68, name: "Baza Nduli", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 69, name: "Jorge", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 70, name: "Marcus", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 71, name: "Zeferino", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 72, name: "Charle", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 73, name: "Richard", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 74, name: "Jonathan", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 75, name: "Mbani", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" },
+            { id: 76, name: "Emanuel", choir: "MEPRODI Hommes", ageGroup: "Adulte (18+)", signed: "Signé", uniform: "Attribué" }
+        ];
+
+        const defaultEvents = [
+            { id: 1, title: "Répétition Hebdomadaire – MEPRODI Hommes & Femmes", date: "2026-12-12", time: "18:00", desc: "Paroisse de Calgary – Mise en place vocale et préparation des cantiques du culte dominical." },
+            { id: 2, title: "Culte Dominical & Prestation Chorale", date: "2026-12-13", time: "10:00", desc: "Port de l’uniforme réglementaire exigé (Article 7). Arrivée 30 minutes avant le début." },
+            { id: 3, title: "Signature de l’Acte d’Engagement Collectif", date: "2026-12-19", time: "17:30", desc: "Émargement officiel des choristes et vérification des dossiers (Article 4 & Article 7) avec le Comité directeur." }
+        ];
+
+        let teamMembers = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS)) || defaultMembers;
+        let attendanceData = JSON.parse(localStorage.getItem(STORAGE_KEYS.ATTENDANCE)) || {};
+        let eventsList = JSON.parse(localStorage.getItem(STORAGE_KEYS.EVENTS)) || defaultEvents;
+
+        function persistAll() {
+            localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(teamMembers));
+            localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendanceData));
+            localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(eventsList));
+        }
+
+        window.onload = function() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('attendance-date').value = todayStr;
+            document.getElementById('current-date-display').innerText = new Date().toLocaleDateString('fr-CA', {
+                weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+            });
+
+            document.getElementById('attendance-date').addEventListener('change', () => {
+                renderAttendanceTable();
+                renderRosterTable();
+            });
+
+            renderAttendanceTable();
+            renderRosterTable();
+            renderEventsGrid();
+        };
+
+        function calculateAbsentCount(memberId, referenceDateStr = null) {
+            const refDateStr = referenceDateStr || document.getElementById('attendance-date').value || new Date().toISOString().split('T')[0];
+            const [y, m, d] = refDateStr.split('-').map(Number);
+            const endDate = new Date(y, m - 1, d);
+            const startDate = new Date(y, m - 1, d);
+            startDate.setMonth(startDate.getMonth() - 3);
+
+            let absentCount = 0;
+            Object.keys(attendanceData).forEach(dateStr => {
+                const parts = dateStr.split('-').map(Number);
+                if (parts.length !== 3) return;
+                const recDate = new Date(parts[0], parts[1] - 1, parts[2]);
+                if (recDate >= startDate && recDate <= endDate) {
+                    if (attendanceData[dateStr] && attendanceData[dateStr][memberId] === 'Absent') {
+                        absentCount++;
+                    }
+                }
+            });
+            return absentCount;
+        }
+
+
+        function showMemberAbsencePopup(memberId, referenceDateStr = null) {
+            const member = teamMembers.find(item => item.id === memberId);
+            if (!member) return;
+            const date = referenceDateStr || document.getElementById('attendance-date').value || new Date().toISOString().split('T')[0];
+            const count = calculateAbsentCount(member.id, date);
+            alert(`${member.name} : ${count} absence(s) au cours des 3 derniers mois.`);
+        }
+
+        const ADMIN_PASSWORD = "1234";
+        let pendingProtectedAction = null;
+
+        function requireAdminPassword(actionCallback) {
+            pendingProtectedAction = actionCallback;
+            const input = document.getElementById('admin-password-input');
+            const err = document.getElementById('admin-password-error');
+            input.value = '';
+            err.classList.add('hidden');
+            document.getElementById('password-modal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closePasswordModal() {
+            pendingProtectedAction = null;
+            document.getElementById('password-modal').classList.add('hidden');
+        }
+
+        function confirmAdminPassword() {
+            const input = document.getElementById('admin-password-input');
+            const err = document.getElementById('admin-password-error');
+            if (input.value === ADMIN_PASSWORD) {
+                const action = pendingProtectedAction;
+                closePasswordModal();
+                if (typeof action === 'function') action();
+            } else {
+                err.classList.remove('hidden');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            ['attendance', 'roster', 'events'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).className = "pb-3 font-semibold text-slate-500 hover:text-slate-800 focus:outline-none border-b-2 border-transparent";
+            });
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).className = "pb-3 font-semibold text-blue-700 border-b-2 border-blue-700 focus:outline-none";
+        }
+
+        // Render Attendance Table
+        function renderAttendanceTable() {
+            const date = document.getElementById('attendance-date').value;
+            const choirFilter = document.getElementById('attendance-choir-filter').value;
+            const searchQuery = document.getElementById('attendance-search').value.toLowerCase().trim();
+
+            if (!attendanceData[date]) {
+                attendanceData[date] = {};
+                teamMembers.forEach(m => attendanceData[date][m.id] = 'Present');
+                persistAll();
+            }
+
+            const tbody = document.getElementById('attendance-table-body');
+            tbody.innerHTML = '';
+
+            const filtered = teamMembers.filter(m => {
+                const matchChoir = choirFilter === 'ALL' || m.choir === choirFilter;
+                const matchName = m.name.toLowerCase().includes(searchQuery);
+                return matchChoir && matchName;
+            });
+
+            filtered.forEach(m => {
+                const status = attendanceData[date][m.id] || 'Present';
+                const totalAbsences = calculateAbsentCount(m.id, date);
+                const choirBadge = m.choir === 'MEPRODI Hommes'
+                    ? 'bg-sky-50 text-sky-800 border-sky-200'
+                    : 'bg-purple-50 text-purple-800 border-purple-200';
+
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition";
+                row.innerHTML = `
+                    <td class="py-3 px-4 font-semibold text-slate-900"><button type="button" onclick="showMemberAbsencePopup(${m.id}, '${date}')" class="text-left text-[#1B365D] hover:text-blue-700 hover:underline font-semibold cursor-pointer">${m.name}</button></td>
+                    <td class="py-3 px-4">
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${choirBadge}">${m.choir}</span>
+                    </td>
+                                        <td class="py-3 px-4 text-center font-bold ${totalAbsences > 0 ? 'text-rose-600' : 'text-slate-500'}">${totalAbsences}</td>
+                    <td class="py-3 px-4 text-center">
+                        <select onchange="updateStatus(${m.id}, this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border cursor-pointer focus:outline-none ${getStatusClass(status)}">
+                            <option value="Present" ${status === 'Present' ? 'selected' : ''}>🟢 Présent</option>
+                            <option value="Absent" ${status === 'Absent' ? 'selected' : ''}>🔴 Absent</option>
+                            <option value="Late" ${status === 'Late' ? 'selected' : ''}>🟡 En retard</option>
+                            <option value="On Leave" ${status === 'On Leave' ? 'selected' : ''}>🔵 Excusé</option>
+                        </select>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            updateStats();
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case 'Present': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                case 'Absent': return 'bg-rose-50 text-rose-700 border-rose-200';
+                case 'Late': return 'bg-amber-50 text-amber-700 border-amber-200';
+                case 'On Leave': return 'bg-blue-50 text-blue-700 border-blue-200';
+                default: return 'bg-slate-50 text-slate-700 border-slate-200';
+            }
+        }
+
+        function updateStatus(memberId, status) {
+            const date = document.getElementById('attendance-date').value;
+            if (!attendanceData[date]) attendanceData[date] = {};
+            attendanceData[date][memberId] = status;
+            persistAll();
+            updateStats();
+            renderRosterTable();
+        }
+
+        function markAll(status) {
+            requireAdminPassword(() => {
+                const date = document.getElementById('attendance-date').value;
+                const choirFilter = document.getElementById('attendance-choir-filter').value;
+                if (!attendanceData[date]) attendanceData[date] = {};
+
+                teamMembers.forEach(m => {
+                    if (choirFilter === 'ALL' || m.choir === choirFilter) {
+                        attendanceData[date][m.id] = status;
+                    }
+                });
+                persistAll();
+                renderAttendanceTable();
+                renderRosterTable();
+            });
+        }
+
+        function resetAttendance() {
+            markAll('Present');
+        }
+
+        function updateStats() {
+            const date = document.getElementById('attendance-date').value;
+            const records = attendanceData[date] || {};
+            let present = 0, absent = 0, other = 0;
+            let hommes = 0, femmes = 0, signed = 0, uniforms = 0;
+
+            teamMembers.forEach(m => {
+                if (m.choir === 'MEPRODI Hommes') hommes++;
+                else femmes++;
+
+                if (m.signed === 'Signé') signed++;
+                if (m.uniform === 'Attribué') uniforms++;
+
+                const s = records[m.id] || 'Present';
+                if (s === 'Present') present++;
+                else if (s === 'Absent') absent++;
+                else other++;
+            });
+
+            document.getElementById('stat-total').innerText = teamMembers.length;
+            document.getElementById('stat-split').innerText = `${hommes} H • ${femmes} F`;
+            document.getElementById('stat-present').innerText = present;
+            document.getElementById('stat-absent').innerText = absent;
+            document.getElementById('stat-other').innerText = other;
+            document.getElementById('stat-signed').innerText = `${signed}/${teamMembers.length}`;
+            document.getElementById('stat-uniforms').innerText = uniforms;
+        }
+
+        // Render Roster Table
+        function renderRosterTable() {
+            const choirFilter = document.getElementById('roster-choir-filter').value;
+            const searchQuery = document.getElementById('roster-search').value.toLowerCase().trim();
+            const tbody = document.getElementById('roster-table-body');
+            tbody.innerHTML = '';
+
+            const filtered = teamMembers.filter(m => {
+                const matchChoir = choirFilter === 'ALL' || m.choir === choirFilter;
+                const matchName = m.name.toLowerCase().includes(searchQuery);
+                return matchChoir && matchName;
+            });
+
+            filtered.forEach(m => {
+                const date = document.getElementById('attendance-date').value;
+                const totalAbsences = calculateAbsentCount(m.id, date);
+                const choirBadge = m.choir === 'MEPRODI Hommes'
+                    ? 'bg-sky-50 text-sky-800 border-sky-200'
+                    : 'bg-purple-50 text-purple-800 border-purple-200';
+                const signedBadge = m.signed === 'Signé'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                const uniformBadge = m.uniform === 'Attribué'
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                    : (m.uniform === 'Restitué' ? 'bg-slate-100 text-slate-700 border-slate-300' : 'bg-amber-50 text-amber-700 border-amber-200');
+
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition";
+                row.innerHTML = `
+                    <td class="py-3 px-4 font-semibold text-slate-900"><button type="button" onclick="showMemberAbsencePopup(${m.id}, document.getElementById('attendance-date').value)" class="text-left text-[#1B365D] hover:text-blue-700 hover:underline font-semibold cursor-pointer">${m.name}</button></td>
+                    <td class="py-3 px-4">
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${choirBadge}">${m.choir}</span>
+                    </td>
+                                        <td class="py-3 px-4 text-center">
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded border ${signedBadge}">${m.signed}</span>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded border ${uniformBadge}">${m.uniform}</span>
+                    </td>
+                    <td class="py-3 px-4 text-center font-bold ${totalAbsences > 0 ? 'text-rose-600' : 'text-slate-500'}">${totalAbsences}</td>
+                    <td class="py-3 px-4 text-center space-x-1">
+                        <button onclick="openEditMemberModal(${m.id})" class="text-xs font-semibold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded border border-blue-200 transition">
+                            Modifier
+                        </button>
+                        <button onclick="removeMember(${m.id})" class="text-xs font-semibold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded border border-rose-200 transition">
+                            Retirer
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            updateStats();
+        }
+
+        // Member Modal Functions
+        function openMemberModal() {
+            requireAdminPassword(() => {
+                document.getElementById('member-modal-title').innerText = "Ajouter un Choriste";
+                document.getElementById('edit-member-id').value = "";
+                document.getElementById('member-name').value = "";
+                document.getElementById('member-choir').value = "MEPRODI Hommes";
+                document.getElementById('member-age-group').value = "Adulte (18+)";
+                document.getElementById('member-signed').value = "Signé";
+                document.getElementById('member-uniform').value = "Attribué";
+                document.getElementById('member-modal').classList.remove('hidden');
+            });
+        }
+
+        function openEditMemberModal(id) {
+            requireAdminPassword(() => {
+                const member = teamMembers.find(m => m.id === id);
+                if (!member) return;
+                document.getElementById('member-modal-title').innerText = "Modifier le Dossier du Choriste";
+                document.getElementById('edit-member-id').value = member.id;
+                document.getElementById('member-name').value = member.name;
+                document.getElementById('member-choir').value = member.choir;
+                document.getElementById('member-age-group').value = member.ageGroup;
+                document.getElementById('member-signed').value = member.signed;
+                document.getElementById('member-uniform').value = member.uniform;
+                document.getElementById('member-modal').classList.remove('hidden');
+            });
+        }
+
+        function closeMemberModal() {
+            document.getElementById('member-modal').classList.add('hidden');
+        }
+
+        function saveMember() {
+            const editId = document.getElementById('edit-member-id').value;
+            const name = document.getElementById('member-name').value.trim();
+            const choir = document.getElementById('member-choir').value;
+            const ageGroup = document.getElementById('member-age-group').value;
+            const signed = document.getElementById('member-signed').value;
+            const uniform = document.getElementById('member-uniform').value;
+
+            if (!name) {
+                alert('Veuillez saisir le nom et prénom du choriste.');
+                return;
+            }
+
+            if (editId) {
+                const idx = teamMembers.findIndex(m => m.id === Number(editId));
+                if (idx !== -1) {
+                    teamMembers[idx] = { ...teamMembers[idx], name, choir, ageGroup, signed, uniform };
+                }
+            } else {
+                const newMember = {
+                    id: Date.now(),
+                    name,
+                    choir,
+                    ageGroup,
+                    signed,
+                    uniform
+                };
+                teamMembers.push(newMember);
+                Object.keys(attendanceData).forEach(date => {
+                    attendanceData[date][newMember.id] = 'Present';
+                });
+            }
+
+            persistAll();
+            renderRosterTable();
+            renderAttendanceTable();
+            closeMemberModal();
+        }
+
+        function removeMember(id) {
+            requireAdminPassword(() => {
+                if (confirm("Voulez-vous retirer ce choriste de la liste ? (Pensez à vérifier la restitution de l'uniforme selon l'Article 7)")) {
+                    teamMembers = teamMembers.filter(m => m.id !== id);
+                    persistAll();
+                    renderRosterTable();
+                    renderAttendanceTable();
+                }
+            });
+        }
+
+        // Events Logic
+        function renderEventsGrid() {
+            const grid = document.getElementById('events-grid');
+            grid.innerHTML = '';
+            eventsList.forEach(e => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2 flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start gap-2">
+                            <h3 class="font-bold text-slate-900 text-base">${e.title}</h3>
+                            <span class="text-xs font-semibold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md border border-blue-100 whitespace-nowrap">${e.date}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">🕒 ${e.time}</p>
+                        <p class="text-sm text-slate-600 mt-3">${e.desc}</p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
+                        <span class="text-xs text-emerald-600 font-semibold">✓ Programmée</span>
+                        <button onclick="deleteEvent(${e.id})" class="text-xs text-rose-500 hover:text-rose-700 font-medium">Supprimer</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openEventModal() { requireAdminPassword(() => { document.getElementById('event-modal').classList.remove('hidden'); }); }
+        function closeEventModal() { document.getElementById('event-modal').classList.add('hidden'); }
+        function openBylawsModal() { document.getElementById('bylaws-modal').classList.remove('hidden'); }
+        function closeBylawsModal() { document.getElementById('bylaws-modal').classList.add('hidden'); }
+
+        function saveNewEvent() {
+            const title = document.getElementById('event-title').value.trim();
+            const date = document.getElementById('event-date').value;
+            const time = document.getElementById('event-time').value.trim();
+            const desc = document.getElementById('event-desc').value.trim();
+
+            if (!title || !date) {
+                alert('Veuillez indiquer au moins le titre et la date de l’activité.');
+                return;
+            }
+
+            eventsList.push({
+                id: Date.now(),
+                title,
+                date,
+                time: time || 'Journée',
+                desc: desc || 'Paroisse de Calgary – Famille MEPRODI.'
+            });
+            persistAll();
+            renderEventsGrid();
+            closeEventModal();
+
+            document.getElementById('event-title').value = '';
+            document.getElementById('event-date').value = '';
+            document.getElementById('event-time').value = '';
+            document.getElementById('event-desc').value = '';
+        }
+
+        function deleteEvent(id) {
+            requireAdminPassword(() => {
+                eventsList = eventsList.filter(e => e.id !== id);
+                persistAll();
+                renderEventsGrid();
+            });
+        }
+
+        // Export CSV for Selected Date
+        function exportAttendanceCSV() {
+            const date = document.getElementById('attendance-date').value;
+            const records = attendanceData[date] || {};
+            const rows = [
+                ["Date", "Nom et Prenom(s)", "Chorale", "Categorie Age (Art. 4)", "Acte Engagement", "Uniforme (Art. 7)", "Statut Presence", "Absences (3 mois)"]
+            ];
+
+            teamMembers.forEach(m => {
+                rows.push([
+                    date,
+                    `"${m.name}"`,
+                    `"${m.choir}"`,
+                    `"${m.ageGroup}"`,
+                    `"${m.signed}"`,
+                    `"${m.uniform}"`,
+                    `"${records[m.id] || 'Present'}"`,
+                    calculateAbsentCount(m.id, date)
+                ]);
+            });
+
+            const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.join(",")).join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Presences_MEPRODI_Calgary_${date}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function resetAllStorage() {
+            requireAdminPassword(() => {
+                if (confirm("Attention : cette action effacera toutes vos présences et modifications locales pour restaurer la liste initiale. Continuer ?")) {
+                    localStorage.removeItem(STORAGE_KEYS.MEMBERS);
+                    localStorage.removeItem(STORAGE_KEYS.ATTENDANCE);
+                    localStorage.removeItem(STORAGE_KEYS.EVENTS);
+                    location.reload();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
